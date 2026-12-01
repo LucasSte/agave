@@ -1,5 +1,5 @@
 [package]
-name = "solana-sbf-rust-abi-v2-assign-owner-bench"
+name = "solana-sbf-rust-abi-v2-syscall-bench"
 version = { workspace = true }
 description = { workspace = true }
 authors = { workspace = true }
