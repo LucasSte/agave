@@ -8559,14 +8559,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "solana-sbf-rust-abi-v2-assign-owner-bench"
-version = "4.5.0-alpha.4"
-dependencies = [
- "solana-pubkey 4.4.0",
- "solana-transaction-context",
-]
-
-[[package]]
 name = "solana-sbf-rust-abi-v2-cpi"
 version = "4.5.0-alpha.4"
 dependencies = [
@@ -8588,6 +8580,14 @@ dependencies = [
  "solana-stake-history",
  "solana-transaction-context",
  "wincode",
+]
+
+[[package]]
+name = "solana-sbf-rust-abi-v2-syscall-bench"
+version = "4.5.0-alpha.4"
+dependencies = [
+ "solana-pubkey 4.4.0",
+ "solana-transaction-context",
 ]
 
 [[package]]

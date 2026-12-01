@@ -16,9 +16,9 @@ members = [
     "rust/128bit",
     "rust/128bit_dep",
     "rust/abi_v1_v2_cpi",
-    "rust/abi_v2_assign_owner_bench",
     "rust/abi_v2_cpi",
     "rust/abi_v2_memory",
+    "rust/abi_v2_syscall_bench",
     "rust/account_mem",
     "rust/account_mem_deprecated",
     "rust/alloc",
@@ -253,7 +253,7 @@ test-case = { workspace = true }
 wincode = { workspace = true }
 
 [[bench]]
-name = "abi_v2_assign_owner"
+name = "abi_v2_syscalls"
 harness = false
 required-features = ["abi-v2", "syscall-timing"]
 
