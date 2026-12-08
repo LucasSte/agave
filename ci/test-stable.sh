@@ -53,6 +53,16 @@ abi_v2_integration_test() {
   popd
 }
 
+abi_v2_benchmarks() {
+    cargo_build_sbf="$(realpath ./cargo-build-sbf)"
+
+    pushd programs/sbf
+    $cargo_build_sbf --arch v3 --abi-v2 --manifest-path rust/abi_v2_syscall_bench/Cargo.toml
+
+    SBF_OUT_DIR=target/deploy cargo bench --features=abi-v2,dev-context-only-utils --bench abi_v2_syscalls
+    popd
+}
+
 # Run the appropriate test based on entrypoint
 testName=$(basename "$0" .sh)
 
@@ -122,6 +132,7 @@ test-stable-sbf)
   # ABIv2 integration tests
   _ make -C programs/sbf clean-all
   _ abi_v2_integration_test
+  _ abi_v2_benchmarks
 
   exit 0
   ;;
