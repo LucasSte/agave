@@ -1,6 +1,6 @@
 //! Benchmark program for ABIv2 syscalls (`sol_assign_owner`, `sol_transfer_lamports`).
 //!
-//! Requires a runtime built with the `solana-syscalls/syscall-timing` feature,
+//! Requires a runtime built with the `solana-syscalls/dev-context-only-utils` feature,
 //! which provides `sol_bench_timestamp(tag)`. Each measured operation is
 //! bracketed by two timestamps sharing a tag. For every account the program
 //! first records `TAG_BASELINE` (nothing between the timestamps), then the

@@ -25,8 +25,7 @@ shuttle-test = [
     "solana-svm-type-overrides/shuttle-test",
 ]
 svm-internal = []
-# Benchmark-only: registers `sol_bench_timestamp`. Never enable in production.
-syscall-timing = []
+dev-context-only-utils = []
 
 [dependencies]
 libsecp256k1 = { workspace = true }

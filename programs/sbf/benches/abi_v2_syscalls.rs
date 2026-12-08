@@ -13,13 +13,9 @@
 //! ```text
 //! cd programs/sbf
 //! cargo-build-sbf --arch v3 --abi-v2 --manifest-path rust/abi_v2_syscall_bench/Cargo.toml
-//! SBF_OUT_DIR=target/deploy cargo bench --features=abi-v2,syscall-timing --bench abi_v2_syscalls
+//! SBF_OUT_DIR=target/deploy cargo bench --features=abi-v2,dev-context-only-utils --bench abi_v2_syscalls
 //! ```
 //!
-//! Optional environment variables:
-//! * `SYSCALL_BENCH_ROUNDS`: transactions per syscall (default 500)
-//! * `SYSCALL_BENCH_ACCOUNTS`: accounts per transaction (default 24)
-//! * `SYSCALL_BENCH_FILTER`: only run sections whose name contains this string
 
 use {
     solana_account::{AccountSharedData, ReadableAccount},
@@ -31,7 +27,7 @@ use {
     solana_runtime::{
         bank::Bank,
         bank_client::BankClient,
-        genesis_utils::{GenesisConfigInfo, create_genesis_config_with_default_rent},
+        genesis_utils::{create_genesis_config_with_default_rent, GenesisConfigInfo},
         loader_utils::load_upgradeable_program_and_advance_slot,
     },
     solana_sdk_ids::system_program,
@@ -67,13 +63,6 @@ fn tag_name(tag: u64) -> &'static str {
         TAG_TRANSFER_REPEAT => "transfer_lamports (repeat)",
         _ => "unknown",
     }
-}
-
-fn env_or<T: std::str::FromStr>(name: &str, default: T) -> T {
-    std::env::var(name)
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(default)
 }
 
 struct Env {
@@ -146,7 +135,10 @@ impl Env {
             .0;
         let stamps = syscall_timing::take_stamps();
 
-        let committed = results.pop().unwrap().expect("transaction was not committed");
+        let committed = results
+            .pop()
+            .unwrap()
+            .expect("transaction was not committed");
         let logs = committed.log_messages.unwrap_or_default().join("\n");
         if let Err(err) = committed.status {
             panic!("transaction failed: {err:?}\n{logs}");
@@ -287,21 +279,21 @@ fn bench_transfer_lamports(env: &Env, rounds: usize, accounts: usize) -> Samples
     samples
 }
 
-fn main() {
-    let rounds: usize = env_or("SYSCALL_BENCH_ROUNDS", 500);
-    let accounts: usize = env_or("SYSCALL_BENCH_ACCOUNTS", 24);
-    let filter: String = env_or("SYSCALL_BENCH_FILTER", String::new());
+const ROUNDS: usize = 500;
+const ACCOUNTS: usize = 24;
 
-    let env = Env::new();
+fn main() {
     println!();
     println!(
-        "ABIv2 syscall round-trip benchmark ({}; {rounds} txs x {accounts} accounts per syscall)",
+        "ABIv2 syscall round-trip benchmark ({}; {ROUNDS} txs x {ACCOUNTS} accounts per syscall)",
         if cfg!(target_arch = "x86_64") {
             "x86_64, JIT, rdtsc"
         } else {
             "non-x86_64, interpreter, Instant"
         },
     );
+
+    let env = Env::new();
     if cfg!(target_arch = "x86_64") {
         println!("TSC calibrated at {:.3} ticks/ns", env.ticks_per_ns);
     }
@@ -311,9 +303,8 @@ fn main() {
         ("sol_assign_owner", bench_assign_owner),
         ("sol_transfer_lamports", bench_transfer_lamports),
     ];
+
     for (name, bench) in benches {
-        if name.contains(&filter) {
-            bench(&env, rounds, accounts).print(name);
-        }
+        bench(&env, ROUNDS, ACCOUNTS).print(name);
     }
 }

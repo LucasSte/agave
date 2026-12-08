@@ -193,9 +193,8 @@ sbf_rust = []
 abi-v2 = []
 sbf_sanity_list = []
 sbpf-v3 = []
-# Benchmark-only: registers the `sol_bench_timestamp` syscall in the runtime.
-syscall-timing = ["solana-syscalls/syscall-timing"]
-dummy-for-ci-check = ["sbf_c", "sbf_rust", "sbf_sanity_list", "sbpf-v3"]
+dev-context-only-utils = ["solana-syscalls/dev-context-only-utils"]
+dummy-for-ci-check = ["sbf_c", "sbf_rust", "sbf_sanity_list", "sbpf-v3", "dev-context-only-utils"]
 # This was needed for ci
 stable-abi = []
 
@@ -255,7 +254,7 @@ wincode = { workspace = true }
 [[bench]]
 name = "abi_v2_syscalls"
 harness = false
-required-features = ["abi-v2", "syscall-timing"]
+required-features = ["abi-v2", "dev-context-only-utils"]
 
 [profile.dev]
 debug = "line-tables-only"

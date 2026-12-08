@@ -1,6 +1,6 @@
 //! Benchmark-only instrumentation for measuring syscall round trips.
 //!
-//! Enabled by the `syscall-timing` cargo feature. It registers an extra
+//! Enabled by the `dev-context-only-utils` cargo feature. It registers an extra
 //! syscall, `sol_bench_timestamp`, which records `(tag, ticks)` into a
 //! thread-local buffer. A guest program can bracket another syscall with two
 //! timestamps:
@@ -17,12 +17,11 @@
 //! cancels out.
 //!
 //! This must never be enabled in production builds.
+#![cfg(feature = "dev-context-only-utils")]
 
 use {
-    crate::Error,
-    solana_program_runtime::invoke_context::InvokeContext,
-    solana_sbpf::program::BuiltinFunctionDefinition,
-    std::cell::RefCell,
+    crate::Error, solana_program_runtime::invoke_context::InvokeContext,
+    solana_sbpf::program::BuiltinFunctionDefinition, std::cell::RefCell,
 };
 
 thread_local! {
