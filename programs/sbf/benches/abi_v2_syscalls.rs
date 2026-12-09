@@ -27,7 +27,7 @@ use {
     solana_runtime::{
         bank::Bank,
         bank_client::BankClient,
-        genesis_utils::{create_genesis_config_with_default_rent, GenesisConfigInfo},
+        genesis_utils::{GenesisConfigInfo, create_genesis_config_with_default_rent},
         loader_utils::load_upgradeable_program_and_advance_slot,
     },
     solana_sdk_ids::system_program,

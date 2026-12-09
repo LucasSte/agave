@@ -28,6 +28,21 @@ thread_local! {
     static STAMPS: RefCell<Vec<(u64, u64)>> = RefCell::new(Vec::with_capacity(1 << 20));
 }
 
+#[cfg(target_arch = "x86_64")]
+fn invariant_tsc() -> bool {
+    use {
+        core::arch::x86_64::{__cpuid, __get_cpuid_max},
+        std::sync::OnceLock,
+    };
+
+    static INVARIANT: OnceLock<bool> = OnceLock::new();
+    *INVARIANT.get_or_init(|| unsafe {
+        // Check the extended leaf exists before querying it.
+        let (max_ext, _) = __get_cpuid_max(0x8000_0000);
+        max_ext >= 0x8000_0007 && (__cpuid(0x8000_0007).edx & (1 << 8)) != 0
+    })
+}
+
 /// Reads a monotonic tick counter.
 ///
 /// On x86_64 this is the (invariant) TSC, serialized with `lfence` so the read
@@ -36,19 +51,19 @@ thread_local! {
 #[inline(always)]
 pub fn read_ticks() -> u64 {
     #[cfg(target_arch = "x86_64")]
-    unsafe {
-        use core::arch::x86_64::{_mm_lfence, _rdtsc};
-        _mm_lfence();
-        let t = _rdtsc();
-        _mm_lfence();
-        t
+    if invariant_tsc() {
+        return unsafe {
+            use core::arch::x86_64::{_mm_lfence, _rdtsc};
+            _mm_lfence();
+            let t = _rdtsc();
+            _mm_lfence();
+            t
+        };
     }
-    #[cfg(not(target_arch = "x86_64"))]
-    {
-        use std::{sync::OnceLock, time::Instant};
-        static EPOCH: OnceLock<Instant> = OnceLock::new();
-        EPOCH.get_or_init(Instant::now).elapsed().as_nanos() as u64
-    }
+
+    use std::{sync::OnceLock, time::Instant};
+    static EPOCH: OnceLock<Instant> = OnceLock::new();
+    EPOCH.get_or_init(Instant::now).elapsed().as_nanos() as u64
 }
 
 /// Estimates how many ticks of [`read_ticks`] elapse per nanosecond.
