@@ -170,11 +170,11 @@ solana-stake-history = { version = "2.1.0", features = ["serde", "sysvar", "winc
 # it needs a follow-up PR to fix, or a fixup to that commit to drop this entirely
 solana-stake-interface = { version = "=4.3.1", features = ["bincode"] }
 solana-svm = { path = "../../svm", version = "=4.5.0-alpha.4" }
-solana-syscalls = { path = "../../syscalls", version = "=4.5.0-alpha.4" }
 solana-svm-feature-set = { path = "../../svm-feature-set", version = "=4.5.0-alpha.4" }
 solana-svm-timings = { path = "../../svm-timings", version = "=4.5.0-alpha.4" }
 solana-svm-transaction = "8.0.0"
 solana-svm-type-overrides = { path = "../../svm-type-overrides", version = "=4.5.0-alpha.4" }
+solana-syscalls = { path = "../../syscalls", version = "=4.5.0-alpha.4" }
 solana-system-interface = { version = "=3.3.0", features = ["wincode"] }
 solana-sysvar = "=5.0.0"
 solana-sysvar-id = "=3.1.0"
@@ -236,10 +236,10 @@ solana-signer = "4.0.0"
 solana-stake-history = { workspace = true, features = ["wincode"] }
 solana-svm = { workspace = true, features = ["dev-context-only-utils"] }
 solana-svm-feature-set = { workspace = true }
-solana-syscalls = { workspace = true, features = ["agave-unstable-api"] }
 solana-svm-timings = { workspace = true }
 solana-svm-transaction = { workspace = true }
 solana-svm-type-overrides = { workspace = true }
+solana-syscalls = { workspace = true, features = ["agave-unstable-api"] }
 solana-system-interface = { workspace = true }
 solana-sysvar = "5.0.0"
 solana-test-validator = { workspace = true, features = ["agave-unstable-api", "dev-context-only-utils"] }

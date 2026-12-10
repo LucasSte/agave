@@ -36,7 +36,7 @@ fn invariant_tsc() -> bool {
     };
 
     static INVARIANT: OnceLock<bool> = OnceLock::new();
-    *INVARIANT.get_or_init(|| unsafe {
+    *INVARIANT.get_or_init(|| {
         // Check the extended leaf exists before querying it.
         let (max_ext, _) = __get_cpuid_max(0x8000_0000);
         max_ext >= 0x8000_0007 && (__cpuid(0x8000_0007).edx & (1 << 8)) != 0
