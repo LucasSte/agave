@@ -64,6 +64,8 @@ use {
 mod cpi;
 mod logging;
 mod mem_ops;
+#[cfg(feature = "dev-context-only-utils")]
+pub mod syscall_timing;
 mod sysvar;
 
 /// Error definitions
@@ -545,6 +547,10 @@ pub fn create_program_runtime_environment(
     )?;
 
     register_feature_gated_function!(result, enable_abiv2, "sol_assign_owner", SyscallAssignOwner)?;
+
+    // Benchmark-only: timestamps for measuring syscall round trips.
+    #[cfg(feature = "dev-context-only-utils")]
+    syscall_timing::SyscallBenchTimestamp::register(&mut result, "sol_bench_timestamp")?;
 
     register_feature_gated_function!(
         result,

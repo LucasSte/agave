@@ -25,6 +25,7 @@ shuttle-test = [
     "solana-svm-type-overrides/shuttle-test",
 ]
 svm-internal = []
+dev-context-only-utils = []
 
 [dependencies]
 libsecp256k1 = { workspace = true }
