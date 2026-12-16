@@ -9,6 +9,9 @@
 //!
 //! `sol_invoke_signed_abi_v2` calls an ABIv2 noop program (`rust/abi_v2_noop`),
 //! with no accounts or data, and forwarding the caller's accounts plus data.
+//! The runtime stamps the callee's own execution (`EbpfVm::execute_program`,
+//! see `solana_program_runtime::bench_timing`), and the CPI sections also
+//! report the round trip with that time subtracted.
 //!
 //! Each syscall is bracketed by two `sol_bench_timestamp` calls; a back-to-back
 //! pair of timestamps recorded right before it on the same account is
@@ -44,7 +47,7 @@ use {
     solana_signer::Signer,
     solana_svm::transaction_processor::ExecutionRecordingConfig,
     solana_svm_timings::ExecuteTimings,
-    solana_syscalls::syscall_timing,
+    solana_syscalls::syscall_timing::{self, CALLEE_EXECUTE_TAG},
     solana_transaction::Transaction,
     std::{
         collections::BTreeMap,
@@ -137,14 +140,16 @@ impl Env {
         );
         assert!(bank_client.get_account(&program_id).unwrap().is_some());
         assert!(bank_client.get_account(&noop_program_id).unwrap().is_some());
-        Self {
+        let env = Self {
             bank,
             mint_keypair,
             program_id,
             noop_program_id,
             _bank_forks: bank_forks,
             ticks_per_ns: syscall_timing::calibrate_ticks_per_ns(),
-        }
+        };
+        syscall_timing::enable_callee_stamps(true);
+        env
     }
 
     fn new_account(&self, owner: Pubkey) -> Pubkey {
@@ -210,30 +215,68 @@ struct Samples {
     raw: BTreeMap<u64, Vec<f64>>,
     /// Interval minus the baseline recorded for the same account, per tag (ns).
     net: BTreeMap<u64, Vec<f64>>,
+    /// Host time spent executing CPI callees inside the interval, per tag (ns).
+    /// Only tags whose intervals contain a CPI appear here.
+    callee: BTreeMap<u64, Vec<f64>>,
+    /// `net` minus `callee`, per tag (ns).
+    net_without_callee: BTreeMap<u64, Vec<f64>>,
 }
 
 impl Samples {
+    /// Pairs the guest stamps (`tag, ticks`) into intervals. Runtime stamps
+    /// tagged `CALLEE_EXECUTE_TAG` bracket each CPI callee execution and
+    /// appear inside the guest interval of the CPI that triggered it.
     fn record(&mut self, stamps: &[(u64, u64)], ticks_per_ns: f64) {
-        assert_eq!(stamps.len() % 2, 0, "odd number of timestamps");
-        let mut group: BTreeMap<u64, f64> = BTreeMap::new();
-        for pair in stamps.chunks_exact(2) {
-            let ((tag, t0), (tag1, t1)) = (pair[0], pair[1]);
-            assert_eq!(tag, tag1, "unbalanced timestamps");
+        let to_ns = |ticks: u64| ticks as f64 / ticks_per_ns;
+        // (tag, ns, callee ns if the interval contained a CPI)
+        let mut group: BTreeMap<u64, (f64, Option<f64>)> = BTreeMap::new();
+        let mut open: Option<(u64, u64)> = None;
+        let mut callee_start: Option<u64> = None;
+        let mut callee_ticks: Option<u64> = None;
+        for &(tag, t) in stamps {
+            if tag == CALLEE_EXECUTE_TAG {
+                assert!(open.is_some(), "CPI callee executed outside an interval");
+                match callee_start.take() {
+                    None => callee_start = Some(t),
+                    Some(start) => {
+                        *callee_ticks.get_or_insert(0) += t.wrapping_sub(start);
+                    }
+                }
+                continue;
+            }
+            let Some((tag0, t0)) = open.take() else {
+                open = Some((tag, t));
+                callee_ticks = None;
+                continue;
+            };
+            assert_eq!(tag0, tag, "unbalanced timestamps");
+            assert!(callee_start.is_none(), "unbalanced callee timestamps");
             if tag == TAG_WARMUP {
                 continue;
             }
-            let ns = t1.wrapping_sub(t0) as f64 / ticks_per_ns;
+            let ns = to_ns(t.wrapping_sub(t0));
+            let callee_ns = callee_ticks.map(to_ns);
             self.raw.entry(tag).or_default().push(ns);
-            group.insert(tag, ns);
+            if let Some(callee_ns) = callee_ns {
+                self.callee.entry(tag).or_default().push(callee_ns);
+            }
+            group.insert(tag, (ns, callee_ns));
             // TAG_TRIVIAL closes the group recorded for one account.
             if tag == TAG_TRIVIAL {
-                let base = group[&TAG_BASELINE];
-                for (&tag, &ns) in group.iter().filter(|(t, _)| **t != TAG_BASELINE) {
+                let base = group[&TAG_BASELINE].0;
+                for (&tag, &(ns, callee_ns)) in group.iter().filter(|(t, _)| **t != TAG_BASELINE) {
                     self.net.entry(tag).or_default().push(ns - base);
+                    if let Some(callee_ns) = callee_ns {
+                        self.net_without_callee
+                            .entry(tag)
+                            .or_default()
+                            .push(ns - base - callee_ns);
+                    }
                 }
                 group.clear();
             }
         }
+        assert!(open.is_none(), "odd number of timestamps");
         assert!(group.is_empty(), "incomplete account group");
     }
 
@@ -248,6 +291,19 @@ impl Samples {
         println!("Net syscall round trip = interval - baseline (paired per account, ns):");
         print_header();
         for (tag, v) in &self.net {
+            print_row(tag_name(*tag), v);
+        }
+        if self.callee.is_empty() {
+            return;
+        }
+        println!("CPI callee execution (host time in EbpfVm::execute_program, ns):");
+        print_header();
+        for (tag, v) in &self.callee {
+            print_row(tag_name(*tag), v);
+        }
+        println!("Net round trip without callee execution = net - callee (ns):");
+        print_header();
+        for (tag, v) in &self.net_without_callee {
             print_row(tag_name(*tag), v);
         }
     }
